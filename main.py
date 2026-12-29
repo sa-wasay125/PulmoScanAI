@@ -4,8 +4,7 @@ from fastapi.staticfiles import StaticFiles
 from fastapi.responses import JSONResponse, FileResponse
 from pathlib import Path
 import torch
-import numpy as np
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 import io
 import uuid
 from datetime import datetime
@@ -69,11 +68,11 @@ try:
         print(f"✅ Model loaded successfully on {device}")
     else:
         print(f"⚠️ Model missing: {MODEL_PATH}")
-        print("   Mock mode enabled.")
+        print("   Predictions are turned off until the model file is there.")
 except Exception as e:
     print(f"⚠️ Model import/load failed: {e}")
     print(traceback.format_exc())
-    print("   Using mock predictions.")
+    print("   Predictions are turned off until this is fixed.")
 
 
 # --------------------------------------------------------
@@ -81,7 +80,7 @@ except Exception as e:
 # --------------------------------------------------------
 PRECAUTIONARY_DB = {
     "TB_POSITIVE": {
-        "recommendation": "⚠️ Tuberculosis detected. Please follow these precautionary steps and seek medical evaluation.",
+        "recommendation": "The model flagged this image as possible tuberculosis. This is not a diagnosis; a doctor and proper tests are needed to confirm or rule it out.",
         "precautions": [
             "Avoid close contact with others until medically cleared.",
             "Wear a well-fitting mask (N95/FFP2 if available) in public spaces.",
@@ -91,7 +90,7 @@ PRECAUTIONARY_DB = {
         ]
     },
     "TB_NEGATIVE": {
-        "recommendation": "✅ No signs of tuberculosis detected. Continue maintaining a healthy lifestyle.",
+        "recommendation": "The model did not flag this image. This does not rule out tuberculosis or any other condition.",
         "precautions": [
             "Maintain a balanced and nutritious diet.",
             "Exercise regularly to strengthen immunity.",
@@ -118,83 +117,45 @@ async def predict_endpoint(file: UploadFile = File(...)):
     Returns:
       - TB Prediction (text)
       - raw_label (TB_POSITIVE/TB_NEGATIVE)
-      - confidence % (string)
+      - confidence % (string): confidence in the reported label
       - severity_score (0..1)
       - severity_category (Mild/Moderate/Severe)
       - precautionary_advice (recommendation + list)
       - heatmap_url
     """
+    if not MODEL_LOADED or model is None:
+        raise HTTPException(503, "The trained model isn't loaded, so no result can be given.")
+
+    if not (file.content_type or "").startswith("image/"):
+        raise HTTPException(400, "File must be an image")
+
     try:
-        # Validate file
-        if not file.content_type.startswith("image/"):
-            raise HTTPException(400, "File must be an image")
+        image = Image.open(io.BytesIO(await file.read())).convert("RGB")
+    except (UnidentifiedImageError, OSError):
+        raise HTTPException(400, "This file could not be read as an image")
 
-        contents = await file.read()
-        image = Image.open(io.BytesIO(contents)).convert("RGB")
+    try:
+        result = predict_with_heatmap(
+            model=model,
+            device=device,
+            img=image,
+            heatmap_dir=str(HEATMAPS_DIR)
+        )
 
-        # default heatmap filename (may be overwritten by real func)
-        heatmap_filename = f"heatmap_{uuid.uuid4().hex[:8]}_{datetime.now().strftime('%Y%m%d_%H%M%S')}.jpg"
-
-        # ------------------------------
-        # REAL MODEL
-        # ------------------------------
-        if MODEL_LOADED and model is not None:
-            try:
-                result = predict_with_heatmap(
-                    model=model,
-                    device=device,
-                    img=image,
-                    heatmap_dir=str(HEATMAPS_DIR)
-                )
-
-                label = result["label"]  # TB_POSITIVE / TB_NEGATIVE
-                prob = result["probability"]
-                severity_score = result.get("severity_score", None)
-                severity_category = result.get("severity_category", None)
-                heatmap_filename = result["heatmap_filename"]
-
-                print(f"✅ Real prediction: {label} ({prob:.4f}) sev={severity_score:.4f}")
-
-            except Exception as e:
-                print("❌ Prediction error:", e)
-                print(traceback.format_exc())
-                # fallback to safe defaults
-                label = "TB_NEGATIVE"
-                prob = 0.5
-                severity_score = 0.5
-                severity_category = "Moderate"
-
-                # create a mock heatmap file so frontend has something
-                mock_path = HEATMAPS_DIR / heatmap_filename
-                image.resize((224, 224)).save(str(mock_path))
-
-        else:
-            # ------------------------------
-            # MOCK MODEL (fallback)
-            # ------------------------------
-            label = "TB_POSITIVE" if np.random.random() > 0.5 else "TB_NEGATIVE"
-            prob = float(round(np.random.uniform(0.75, 0.95), 4))
-            # compute a mock logit -> severity (approx)
-            mock_logit = np.log(prob / (1.0 - prob)) if (0 < prob < 1) else 0.0
-            severity_score = float(1.0 / (1.0 + np.exp(-2.0 * mock_logit)))
-            severity_category = ("Mild" if severity_score < 0.33 else
-                                 "Moderate" if severity_score < 0.66 else "Severe")
-
-            # Create a mock heatmap image
-            mock_path = HEATMAPS_DIR / heatmap_filename
-            img_small = image.resize((224, 224))
-            img_small.save(str(mock_path))
-
-            print(f"ℹ️ Mock prediction: {label} ({prob:.4f})")
+        label = result["label"]  # TB_POSITIVE / TB_NEGATIVE
+        prob = result["probability"]  # probability of TB
+        severity_score = result.get("severity_score")
+        severity_category = result.get("severity_category")
+        heatmap_filename = result["heatmap_filename"]
 
         # Precautionary lookup
         precaution = PRECAUTIONARY_DB.get(label, PRECAUTIONARY_DB["TB_NEGATIVE"])
 
         return JSONResponse({
             "success": True,
-            "prediction": "TB Detected" if label == "TB_POSITIVE" else "No TB Detected",
+            "prediction": "Flagged as possible TB" if label == "TB_POSITIVE" else "Not flagged for TB",
             "raw_label": label,
-            "confidence": f"{prob * 100:.1f}%",
+            "confidence": f"{(prob if label == 'TB_POSITIVE' else 1 - prob) * 100:.1f}%",
             "probability": prob,
             "severity_score": severity_score,
             "severity_category": severity_category,
@@ -202,13 +163,13 @@ async def predict_endpoint(file: UploadFile = File(...)):
             "heatmap_filename": heatmap_filename,
             "heatmap_url": f"/heatmaps/{heatmap_filename}",
             "timestamp": datetime.now().isoformat(),
-            "model_used": "TBNet" if MODEL_LOADED else "Mock Model"
+            "model_used": "TBNet"
         })
 
     except Exception as e:
-        print("❌ Endpoint crash:", e)
+        print("❌ Prediction error:", e)
         print(traceback.format_exc())
-        raise HTTPException(500, f"Internal Error: {e}")
+        raise HTTPException(500, "The analysis failed, so no result can be given.")
 
 
 @app.post("/api/report")

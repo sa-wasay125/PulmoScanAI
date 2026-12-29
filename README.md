@@ -13,7 +13,7 @@ A team hackathon project (Datanyx, Hyderabad). This is my fork of the [team repo
 
 ## What it does
 
-- **Screens the image.** A convolutional network gives a TB probability; 0.5 or more is reported as "TB Detected".
+- **Screens the image.** A convolutional network gives a TB probability; 0.5 or more is reported as "Flagged as possible TB".
 - **Shows its reasoning.** A Grad-CAM heatmap marks the areas that influenced the result.
 - **Writes it up.** The result, heatmap and general advice can be downloaded as a PDF.
 
@@ -61,8 +61,8 @@ curl -F "file=@xray.png" http://localhost:8000/api/predict
 ## Limits
 
 - **No accuracy is claimed.** The training code, data splits and test results aren't in this repository.
-- **It doesn't check that the image is an X-ray.** Given random noise, it answered "TB Detected" with 100% confidence.
-- **"Severity" is not a medical measure.** It is calculated from the same model output as the probability.
+- **It doesn't check that the image is an X-ray.** Given random noise or a blank black image, it flagged possible TB with over 99% confidence.
+- **"Severity" is not a medical measure.** It is calculated from the same model output as the probability, so only the API returns it; the web page and its PDF leave it out.
 - **It isn't set up for patient data.** There is no login, and heatmaps and reports are saved as plain files.
 
 ## Files

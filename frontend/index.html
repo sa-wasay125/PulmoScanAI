@@ -27,7 +27,7 @@
       </div>
       <div class="brand-text">
         <h1>PulmoScan AI</h1>
-        <p class="tagline">Clinical-Grade TB Detection</p>
+        <p class="tagline">TB Screening Research Prototype</p>
       </div>
     </div>
 
@@ -59,7 +59,7 @@
 <!-- PAGE HEADER -->
 <section id="home" class="page-header">
   <h2>Chest X-Ray Analysis</h2>
-  <p class="page-subtitle">Upload and analyze chest X-rays for TB detection</p>
+  <p class="page-subtitle">Upload a chest X-ray to see what the model predicts</p>
 </section>
 
 <!-- MAIN GRID LAYOUT -->
@@ -112,8 +112,8 @@
       </svg>
       <div>
         <strong>Medical Disclaimer:</strong>
-        This AI tool assists healthcare professionals and is not a replacement for clinical diagnosis. 
-        Always consult with qualified medical professionals for diagnosis and treatment decisions.
+        This is a research prototype, not a medical device. Its accuracy has not been clinically tested.
+        Don't use it to diagnose anyone; see a doctor for any health concern.
       </div>
     </div>
   </section>
@@ -123,31 +123,30 @@
 <!-- EXTRA SECTIONS -->
 <section id="how" class="info-section">
   <h2>How It Works</h2>
-  <p>PulmoScan AI uses an advanced deep-learning TB detection model trained on thousands of X-rays from diverse populations.</p>
-  
+  <p>PulmoScan AI runs a small neural network, built from scratch in PyTorch, that estimates how likely an X-ray is to show tuberculosis.</p>
+
   <div style="margin-top: 2rem;">
     <h3>Upload Guidelines</h3>
     <div class="card info-card" style="max-width: 600px; margin: 1rem 0;">
       <ul class="guidelines-list">
-        <li>✓ Upload clear PA/AP chest X-ray images</li>
-        <li>✓ Ensure no blur or artifacts in the image</li>
-        <li>✓ JPG, JPEG or PNG formats accepted</li>
-        <li>✓ Maximum file size: 10MB</li>
-        <li>✓ AI analysis typically takes 10-30 seconds</li>
-        <li>✓ For best results, use high-quality images</li>
-        <li>✓ Consult healthcare professional for diagnosis</li>
+        <li>Upload clear PA/AP chest X-ray images</li>
+        <li>Ensure no blur or artifacts in the image</li>
+        <li>JPG, JPEG or PNG formats accepted</li>
+        <li>Maximum file size: 10MB</li>
+        <li>Use chest X-rays only; the model doesn't check what the image shows</li>
+        <li>Don't upload real patient scans</li>
       </ul>
     </div>
   </div>
-  
+
   <div style="margin-top: 2rem;">
     <p><strong>Process:</strong></p>
     <ol style="margin-left: 1.5rem; margin-top: 0.5rem;">
       <li>Upload chest X-ray image (PA/AP view)</li>
-      <li>AI analyzes image patterns and features</li>
-      <li>Get instant results with confidence score</li>
-      <li>Review heatmap visualization of findings</li>
-      <li>Download comprehensive PDF report</li>
+      <li>The model estimates a TB probability; 50% or more is flagged</li>
+      <li>See the result with that probability</li>
+      <li>See a heatmap of the areas that influenced the result</li>
+      <li>Download a PDF report</li>
     </ol>
   </div>
 </section>
@@ -155,20 +154,21 @@
 <section id="features" class="info-section">
   <h2>Features</h2>
   <ul style="margin-left: 1.5rem; margin-top: 1rem;">
-    <li>High clinical-grade accuracy (98.2% sensitivity)</li>
-    <li>AI heatmap visualization for interpretability</li>
-    <li>Fast real-time inference (&lt; 30 seconds)</li>
-    <li>Downloadable medical PDF report</li>
-    <li>Secure and confidential processing</li>
-    <li>HIPAA compliant data handling</li>
+    <li>TB probability from a trained neural network</li>
+    <li>Grad-CAM heatmap showing where the model looked</li>
+    <li>Downloadable PDF report</li>
+  </ul>
+  <h3 style="margin-top: 2rem;">Limits</h3>
+  <ul style="margin-left: 1.5rem; margin-top: 1rem;">
+    <li>No accuracy figure is claimed, because no test results are published with it</li>
+    <li>It gives an answer for any image, even one that isn't an X-ray</li>
+    <li>Heatmaps and reports are saved as plain files on the computer running the app</li>
   </ul>
 </section>
 
 <section id="contact" class="info-section">
-  <h2>Contact Us</h2>
-  <p><strong>Email:</strong> support@pulmoscan.ai</p>
-  <p><strong>Medical inquiries:</strong> medical@pulmoscan.ai</p>
-  <p><strong>Response time:</strong> 24-48 hours</p>
+  <h2>Contact</h2>
+  <p>A team hackathon project. The code is on <a href="https://github.com/sa-wasay125/PulmoScanAI" target="_blank" rel="noopener">GitHub</a>.</p>
 </section>
 
 </main>
@@ -178,7 +178,7 @@
   <div class="footer-content">
     <div>
       <p class="footer-brand">PulmoScan AI</p>
-      <p class="footer-text">Advanced Tuberculosis Detection</p>
+      <p class="footer-text">Tuberculosis screening research prototype</p>
     </div>
     <div class="footer-disclaimer">
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -186,7 +186,7 @@
         <line x1="12" y1="8" x2="12" y2="12"/>
         <line x1="12" y1="16" x2="12.01" y2="16"/>
       </svg>
-      <span>AI-assisted tool. Not a replacement for professional medical advice.</span>
+      <span>Research prototype. Not a medical device and not medical advice.</span>
     </div>
   </div>
 </footer>
